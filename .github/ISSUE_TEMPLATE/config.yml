@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/sufyan428/agents/security/advisories/new
+    url: https://github.com/sufyan428/routewatch/security/advisories/new
     about: Report privately. Never open a public issue for a security problem.
   - name: Question or usage help
-    url: https://github.com/sufyan428/agents/discussions
+    url: https://github.com/sufyan428/routewatch/discussions
     about: Ask in Discussions rather than filing an issue.

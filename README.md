@@ -1,6 +1,6 @@
 # RouteWatch
 
-[![CI](https://github.com/sufyan428/agents/actions/workflows/ci.yml/badge.svg)](https://github.com/sufyan428/agents/actions/workflows/ci.yml)
+[![CI](https://github.com/sufyan428/routewatch/actions/workflows/ci.yml/badge.svg)](https://github.com/sufyan428/routewatch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
 [![Tests](https://img.shields.io/badge/tests-287%20unit%20%2B%2021%20behavioral%20passing-brightgreen.svg)](docs/TEST_RESULTS.md)
@@ -18,8 +18,8 @@ Six core agents handle telemetry, security, performance, governance, and cross-a
 Clone, build, and watch all 10 agents boot, detect live injected faults, correlate an incident deterministically, and persist it to SQLite:
 
 ```sh
-git clone https://github.com/sufyan428/agents.git
-cd agents
+git clone https://github.com/sufyan428/routewatch.git
+cd routewatch
 npm ci
 npm run build
 npm run demo

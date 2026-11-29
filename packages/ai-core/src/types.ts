@@ -49,7 +49,7 @@ export const AiConfigSchema = z.object({
 
   /** Sent as HTTP-Referer / X-Title on OpenRouter for attribution. */
   appName: z.string().default('routewatch'),
-  appUrl: z.string().default('https://github.com/sufyan428/agents'),
+  appUrl: z.string().default('https://github.com/sufyan428/routewatch'),
 });
 
 export type AiConfig = z.infer<typeof AiConfigSchema>;

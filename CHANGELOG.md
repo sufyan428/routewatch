@@ -132,5 +132,5 @@ plainly:
   simulated. See the capability matrix.
 - Cisco-oriented OIDs. Other vendors need their own mappings.
 
-[1.1.0]: https://github.com/sufyan428/agents/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/sufyan428/agents/releases/tag/v1.0.0
+[1.1.0]: https://github.com/sufyan428/routewatch/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/sufyan428/routewatch/releases/tag/v1.0.0
