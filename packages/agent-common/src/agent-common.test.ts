@@ -29,7 +29,13 @@ test('redact masks secret-looking keys at any depth', () => {
     snmp_community: 'public',
     nested: { SMTP_PASS: 'hunter2', apiKey: 'sk-abc', port: 161 },
     list: [{ password: 'x' }],
-  }) as Record<string, any>;
+  }) as {
+    host: string;
+    port?: number;
+    snmp_community: string;
+    nested: { SMTP_PASS: string; apiKey: string; port: number };
+    list: Array<{ password: string }>;
+  };
 
   assert.equal(out.host, '10.0.0.1');
   assert.equal(out.port, undefined);
@@ -37,7 +43,7 @@ test('redact masks secret-looking keys at any depth', () => {
   assert.equal(out.nested.SMTP_PASS, '[redacted]');
   assert.equal(out.nested.apiKey, '[redacted]');
   assert.equal(out.nested.port, 161);
-  assert.equal(out.list[0].password, '[redacted]');
+  assert.equal(out.list[0]?.password, '[redacted]');
 });
 
 test('redact survives a cycle instead of overflowing the stack', () => {
@@ -109,22 +115,22 @@ test('env overrides are coerced to the right type', () => {
     DEBUG: 'true',
     RATIO: '0.25',
   } as NodeJS.ProcessEnv);
-  assert.equal((target.server as any).port, 9090);
-  assert.equal(typeof (target.server as any).port, 'number');
-  assert.equal((target.flags as any).debug, true);
-  assert.equal((target.tune as any).ratio, 0.25);
+  assert.equal((target.server as { port: number }).port, 9090);
+  assert.equal(typeof (target.server as { port: number }).port, 'number');
+  assert.equal((target.flags as { debug: boolean }).debug, true);
+  assert.equal((target.tune as { ratio: number }).ratio, 0.25);
 });
 
 test('an empty env var does not clobber the file value', () => {
   const target: Record<string, unknown> = { server: { port: 1234 } };
   applyEnvMap(target, { PORT: 'server.port' }, { PORT: '' } as NodeJS.ProcessEnv);
-  assert.equal((target.server as any).port, 1234);
+  assert.equal((target.server as { port: number }).port, 1234);
 });
 
 test('setPath creates intermediate objects', () => {
   const t: Record<string, unknown> = {};
   setPath(t, 'a.b.c', 1);
-  assert.equal((t.a as any).b.c, 1);
+  assert.equal((t.a as { b: { c: number } }).b.c, 1);
 });
 
 /* --------------------------------- server -------------------------------- */

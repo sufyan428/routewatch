@@ -14,7 +14,7 @@
     "chatops",
     "nl-interface"
   ],
-  "author": "sufiyansrepos",
+  "author": "Sufyan Ahmed (@sufyan428)",
   "license": "MIT",
   "dependencies": {
     "@ragent/agent-common": "1.0.0",

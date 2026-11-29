@@ -124,17 +124,20 @@ class AlertManager {
    */
   async sendConsoleAlert(alert) {
     const timestamp = new Date().toLocaleString();
-
-    console.log('\n' + '='.repeat(80));
-    console.log(`🚨 ALERT [${alert.severity.toUpperCase()}]`);
-    console.log(`⏰ Time: ${timestamp}`);
-    console.log(`📍 Router: ${alert.router}`);
-    console.log(`📊 Metric: ${alert.metric}`);
-    console.log(`📈 Value: ${alert.value} (Threshold: ${alert.threshold})`);
+    const lines = [
+      '',
+      '='.repeat(80),
+      `ALERT [${alert.severity.toUpperCase()}]`,
+      `Time: ${timestamp}`,
+      `Router: ${alert.router}`,
+      `Metric: ${alert.metric}`,
+      `Value: ${alert.value} (Threshold: ${alert.threshold})`,
+    ];
     if (alert.details) {
-      console.log(`ℹ️  Details: ${alert.details}`);
+      lines.push(`Details: ${alert.details}`);
     }
-    console.log('='.repeat(80) + '\n');
+    lines.push('='.repeat(80), '');
+    process.stdout.write(lines.join('\n') + '\n');
   }
 
   /**

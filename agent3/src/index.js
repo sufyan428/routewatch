@@ -73,7 +73,11 @@ class SecurityIDAgent {
 
       this.logger.info('All modules initialized successfully');
     } catch (error) {
-      console.error('Failed to initialize agent:', error);
+      if (this.logger) {
+        this.logger.error('Failed to initialize agent', { error: error.message });
+      } else {
+        process.stderr.write(`Failed to initialize agent: ${error.message}\n`);
+      }
       throw error;
     }
   }
@@ -339,7 +343,7 @@ async function main() {
       agent.logger.error('Unhandled rejection:', reason);
     });
   } catch (error) {
-    console.error('Failed to start agent:', error);
+    process.stderr.write(`Failed to start agent: ${error.message || error}\n`);
     process.exit(1);
   }
 }

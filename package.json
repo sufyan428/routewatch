@@ -1,9 +1,9 @@
 {
-  "name": "router-agent-framework",
-  "version": "1.0.0",
+  "name": "routewatch",
+  "version": "1.1.0",
   "private": true,
-  "description": "A 10-agent framework for monitoring, securing, and optimizing router infrastructure, with an optional bring-your-own-key AI layer.",
-  "author": "sufiyansrepos",
+  "description": "RouteWatch: a 10-agent framework for monitoring, securing, and optimizing router infrastructure with an optional BYOK AI layer.",
+  "author": "Sufyan Ahmed (@sufyan428)",
   "license": "MIT",
   "workspaces": [
     "packages/*",
@@ -29,7 +29,9 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "demo": "node scripts/demo-e2e.js",
+    "e2e": "node scripts/demo-e2e.js"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -43,5 +45,10 @@
     "prettier": "3.4.2",
     "typescript": "^5.7.2",
     "typescript-eslint": "8.19.0"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sufyan428/agents.git"
+  },
+  "homepage": "https://github.com/sufyan428/agents#readme"
 }

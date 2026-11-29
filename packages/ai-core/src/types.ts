@@ -48,8 +48,8 @@ export const AiConfigSchema = z.object({
   dailyTokenBudget: z.number().int().nonnegative().default(0),
 
   /** Sent as HTTP-Referer / X-Title on OpenRouter for attribution. */
-  appName: z.string().default('router-agent-framework'),
-  appUrl: z.string().default('https://github.com/sufiyansrepos/router-agent-framework'),
+  appName: z.string().default('routewatch'),
+  appUrl: z.string().default('https://github.com/sufyan428/agents'),
 });
 
 export type AiConfig = z.infer<typeof AiConfigSchema>;

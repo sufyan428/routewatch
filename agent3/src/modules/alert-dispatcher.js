@@ -107,27 +107,25 @@ class AlertDispatcher {
    * Dispatch alert to console
    */
   dispatchToConsole(alert) {
-    const severityIcons = {
-      critical: '🚨',
-      high: '⚠️',
-      medium: 'ℹ️',
-      low: '📋',
-    };
-
-    const icon = severityIcons[alert.severity.toLowerCase()] || '📋';
     const separator = '='.repeat(80);
-
-    console.log(`\n${separator}`);
-    console.log(`${icon} SECURITY ALERT [${alert.severity.toUpperCase()}]`);
-    console.log(`ID: ${alert.id}`);
-    console.log(`Timestamp: ${alert.timestamp}`);
-    console.log(`Type: ${alert.type}`);
-    console.log(`${separator}`);
-    console.log(`Title: ${alert.title}`);
-    console.log(`\nDescription: ${alert.description}`);
-    console.log(`\nDetails:`);
-    console.log(JSON.stringify(alert.details, null, 2));
-    console.log(`${separator}\n`);
+    const lines = [
+      '',
+      separator,
+      `SECURITY ALERT [${alert.severity.toUpperCase()}]`,
+      `ID: ${alert.id}`,
+      `Timestamp: ${alert.timestamp}`,
+      `Type: ${alert.type}`,
+      separator,
+      `Title: ${alert.title}`,
+      '',
+      `Description: ${alert.description}`,
+      '',
+      'Details:',
+      JSON.stringify(alert.details, null, 2),
+      separator,
+      '',
+    ];
+    process.stdout.write(lines.join('\n') + '\n');
   }
 
   /**

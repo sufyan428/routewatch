@@ -68,7 +68,6 @@ export class Store {
       // Required lazily so a missing native binary degrades to no persistence
       // rather than preventing the agent from starting. Monitoring that runs
       // without history beats monitoring that will not run.
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       Database = require('better-sqlite3');
     } catch {
       this.available = false;

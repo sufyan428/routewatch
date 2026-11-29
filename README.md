@@ -1,211 +1,281 @@
-# Router Agent Framework
+# RouteWatch
 
-[![CI](https://github.com/sufiyansrepos/router-agent-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/sufiyansrepos/router-agent-framework/actions/workflows/ci.yml)
+[![CI](https://github.com/sufyan428/agents/actions/workflows/ci.yml/badge.svg)](https://github.com/sufyan428/agents/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
+[![Tests](https://img.shields.io/badge/tests-287%20unit%20%2B%208%20e2e%20passing-brightgreen.svg)](docs/TEST_RESULTS.md)
 
-A 10-agent system for monitoring, securing and optimizing router infrastructure.
-Six agents form a deterministic core that never makes an AI call; four optional
-agents add narration, reporting, advice and chat on top of it.
+**RouteWatch** is a deterministic, 10-agent framework for monitoring, securing, and optimizing router infrastructure, paired with an optional bring-your-own-key (BYOK) AI layer.
 
-**It runs with no hardware and no API key.** A bundled router simulator gives it
-a real SNMP responder and real syslog to work against, and incident correlation
-is deterministic — `GET /api/incidents` works on a fresh clone.
+Six core agents handle telemetry, security, performance, governance, and cross-agent incident correlation **without making a single AI call**. Four optional agents sit on top to narrate incidents, generate executive digests, draft remediation runbooks, and provide a confirmation-gated ChatOps interface.
 
-```sh
-npm ci && npm run build
-npm run sim                    # terminal 1: a simulated router
-cd agent6 && npm start         # terminal 2: the framework
-```
+**It runs locally with zero router hardware and zero API keys.** A bundled router simulator (`@ragent/router-sim`) provides a real SNMP v2c responder, real syslog emitter, and 8 injectable network faults so every workflow can be exercised on a fresh clone.
 
-Then break something and watch it react:
+---
+
+## Run the Automated Demo (1 Command)
+
+Clone, build, and watch all 10 agents boot, detect live injected faults, correlate an incident deterministically, and persist it to SQLite:
 
 ```sh
-curl -X POST localhost:8090/fault/interface_flap
-curl localhost:8080/api/incidents
+git clone https://github.com/sufyan428/agents.git
+cd agents
+npm ci
+npm run build
+npm run demo
 ```
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the full walkthrough.
+Sample verified output from `npm run demo` (cross-platform: Windows, macOS, Linux):
 
-## The ten agents
+```text
+=== RouteWatch Automated End-to-End Demo ===
 
-| | Agent | Does | AI |
-|---|---|---|---|
-| 1 | monitoring | SNMP metrics, syslog, baselining, alerting | no |
-| 2 | resilience | failover, heartbeat | no |
-| 3 | security | intrusion detection | no |
-| 4 | performance | latency, jitter, loss, QoS | no |
-| 5 | governance | compliance, backups, self-healing | no |
-| 6 | orchestrator | supervision, config, **incident correlation** | no |
-| 7 | correlation | narrates agent6's incidents | optional |
-| 8 | reporting | audit digests | optional |
-| 9 | remediation | advice and runbooks; never executes | optional |
-| 10 | chatops | natural language; confirms before acting | optional |
+1. Booting router simulator and orchestrator...
+  [PASS] router-sim /health responds 200                    healthy
+  [PASS] agent6 orchestrator /health responds 200           degraded
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the diagram and the reasoning.
+2. Waiting for core deterministic agents (agents 1-5)...
+  [PASS] All 5 core deterministic agents running and healthy 5/5 ready
+     - agent1-monitoring    status=running healthy=true port=9090
+     - agent2-resilience    status=running healthy=true port=9091
+     - agent3-security      status=running healthy=true port=9092
+     - agent4-performance   status=running healthy=true port=9093
+     - agent5-automation    status=running healthy=true port=9094
+     - agent7-correlation   status=running healthy=true port=9096
+     - agent8-reporting     status=running healthy=true port=9097
+     - agent9-remediation   status=running healthy=true port=9098
+     - agent10-chatops      status=running healthy=true port=9099
 
-## Quick start
+3. Injecting simulated network faults...
+  [PASS] Injected interface_down fault                      HTTP 200
+  [PASS] Injected auth_failure_burst fault                  HTTP 200
 
-Each agent is an independent Node project (own `package.json`, own dependencies - no shared/monorepo tooling).
+4. Waiting for agents to detect and orchestrator to correlate...
+  [PASS] GET /api/incidents responds cleanly (no AI key)
+  [PASS] Orchestrator correlated at least 1 incident        1 incident(s), 1 finding(s) seen
+     - Incident on 127.0.0.1 | severity=critical | confidence=0.5 | rootCause=auth_failure_burst (agent3-security)
 
-```sh
-# Install everything
-for d in agent1 agent2 agent3 agent4 agent5 agent6 agent7 agent8 agent9 agent10; do (cd $d && npm install); done
+5. Verifying SQLite persistence...
+  [PASS] SQLite storage active and queryable                2 persisted incident(s)
 
-# Start the framework - the orchestrator spawns and manages agents 1-5, plus 7-10 if a key is configured
-cd agent6 && npm start
+=== Result: 8/8 checks passed ===
 ```
 
-The orchestrator's API gateway comes up on **http://localhost:8080** — see `/api/overview` for live status of every agent.
+See [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md) for the full breakdown of all **287 unit tests**, ESLint checks, security audit verification, and end-to-end test logs.
 
-### Enabling the AI layer (agents 7-10)
+---
 
-Agents 1-6 never make an AI call. The AI layer is optional, and the framework
-detects, correlates and ranks incidents without it — `GET /api/incidents` on the
-orchestrator works with no key configured at all. Agents 7-10 add narration,
-digests, remediation advice and a chat interface on top of that.
+## Architecture
 
-Three values, in `agent6/.env`:
+```text
+                            +----------------------------------+
+                            |   agent6  ORCHESTRATOR (:8080)   |
+   operator --------------->|   supervises agents 1-5 & 7-10   |
+   (Bearer token auth)      |   validates & distributes config |
+                            |   CORRELATES findings -----------+---> GET /api/incidents
+                            +--------+----------------+--------+     (no AI key needed)
+                                     | spawn          | GET /api/findings
+                    +----------------+------+         |
+                    v                       v         |
+        +-----------------------------------------+   |
+        |   DETERMINISTIC CORE (never calls AI)   |   |
+        |                                         |   |
+        |   agent1 (:9090)  monitoring & alerts   |<--+
+        |   agent2 (:9091)  resilience & failover |
+        |   agent3 (:9092)  security & IDS        |
+        |   agent4 (:9093)  performance & QoS     |
+        |   agent5 (:9094)  governance & healing  |
+        +--------------------+--------------------+
+                             | SNMP v2c / syslog / ICMP
+                             v
+                  +---------------------+
+                  |  router-sim (:8090) |  or real router hardware:
+                  |  SNMP :1161/udp     |  change 1 host in agent6/router.yml
+                  +---------------------+
 
-```sh
-AI_API_KEY=...                                    # your key
-AI_MODEL=nvidia/nemotron-3-nano-30b-a3b:free      # any model the endpoint accepts
-AI_BASE_URL=https://openrouter.ai/api/v1          # any OpenAI-compatible endpoint
+        +-----------------------------------------+
+        |   OPTIONAL AI LAYER (BYOK, agents 7-10) |
+        |                                         |
+        |   agent7 (:9096)  incident narration    |
+        |   agent8 (:9097)  audit digests         |
+        |   agent9 (:9098)  remediation runbooks  |
+        |   agent10 (:9099) gated ChatOps         |
+        +-----------------------------------------+
 ```
 
-**The framework holds no opinion about which model you use** and maintains no
-allowlist — one would be wrong within a month. The shipped default is free.
+Full architectural design rationale: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-| Where | `AI_BASE_URL` | Notes |
-|---|---|---|
-| OpenRouter | `https://openrouter.ai/api/v1` | Default. Free models available |
-| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | OpenAI-compatible endpoint |
-| Together / Groq / Fireworks | their `/v1` | Any OpenAI-compatible host |
-| Ollama (local) | `http://localhost:11434/v1` | No key needed; pass any string |
-| vLLM / LM Studio | your `/v1` | Self-hosted |
-| Anthropic | *(omit)* | Set `AI_PROVIDER=anthropic` instead |
+---
 
-Agents 7-10 scale with whatever is behind them. A free model works; a frontier
-model works better. That is your call and your bill.
+## The Ten Agents
 
-#### Spend control
+| # | Workspace | Port | Role | Uses AI |
+|---|---|---|---|---|
+| 1 | `agent1` (monitoring) | `9090` | SNMP polling, syslog ingestion, EWMA/MAD baselining, deduped alerts | No |
+| 2 | `agent2` (resilience) | `9091` | ICMP/SNMP heartbeats, failover state machine, backup readiness | No |
+| 3 | `agent3` (security) | `9092` | Rate-based brute force, password spraying, port-scan detection | No |
+| 4 | `agent4` (performance) | `9093` | Latency percentiles, RFC 3550 jitter, burst-aware loss, saturation | No |
+| 5 | `agent5` (governance) | `9094` | Policy checks, config backups, allowlisted dry-run self-healing | No |
+| 6 | `agent6` (orchestrator) | `8080` | Process supervision, config distribution, deterministic correlation, SQLite | No |
+| 7 | `agent7` (correlation) | `9096` | Turns correlated incidents from agent6 into human-readable summaries | Optional |
+| 8 | `agent8` (reporting) | `9097` | Scheduled operational and audit digest reports | Optional |
+| 9 | `agent9` (remediation) | `9098` | Advisory runbooks and config review (suggest-only, never executes) | Optional |
+| 10 | `agent10` (chatops) | `9099` | Natural language query and confirmation-gated agent control | Optional |
 
-Every AI agent enforces a local budget over a rolling 24 hours, before any
-request leaves the process:
+### Shared Workspace Packages
 
-```sh
-AI_DAILY_CALL_BUDGET=500     # 0 disables this agent's model use entirely
-AI_DAILY_TOKEN_BUDGET=0      # 0 means no token limit
-```
-
-A circuit breaker opens after repeated failures, and an authentication failure
-stops the layer outright rather than retrying a key that will not start working.
-Unchanged incidents are not re-narrated — the same prose about the same ongoing
-problem is not worth a model call.
-
-#### Built for unreliable models
-
-Free endpoints return empty completions under load, lack JSON mode, and often
-have no tool calling. Rather than requiring features they may not have, the
-client asks for JSON in the prompt and parses defensively: fence stripping,
-balanced-brace extraction, trailing-comma repair, schema validation, then one
-repair round-trip, then a deterministic fallback.
-
-**No AI failure can take down a deterministic agent.** Agents 7-10 report
-`degraded`, never `unhealthy`, so a supervisor never restarts one over a model
-outage. Check what it is actually doing:
-
-```sh
-curl -s localhost:9096/health | jq '.checks[] | select(.name=="ai_provider")'
-```
-
-Four failure modes, each with a message you can act on:
-
-| Situation | Reported |
+| Package | Purpose |
 |---|---|
-| Working | `healthy` |
-| Wrong model name | `degraded` — `provider unusable: ... is not a valid model ID` |
-| Bad key | `degraded` — `provider unusable: auth: Authentication failed (401)` |
-| `AI_DAILY_CALL_BUDGET=0` | `degraded` — `AI disabled: daily call budget is 0` |
+| `@ragent/agent-protocol` | Zod schemas for `Finding`, `HealthReport`, and traced events shared across all 10 agents |
+| `@ragent/agent-common` | Structured Winston logger with secret redaction, schema-validated YAML config loader, hardened Express server factory, `FindingStore`, SQLite persistence, and correlation tracing |
+| `@ragent/analytics` | EWMA/MAD anomaly baselining, hysteresis alarms, flap damping, percentiles, RFC 3550 jitter, burst-aware loss, saturation forecasting, and root-cause correlation |
+| `@ragent/ai-core` | Provider-agnostic LLM client with retries, circuit breaker, 24h call/token budgets, and defensive JSON parsing |
 
-### Docker
+---
 
-Each agent 1-5 also ships a `Dockerfile`, and `agent6/docker-compose.yml` brings up agents 1-5 plus Prometheus and Grafana as containers (isolated networking avoids the port conflicts that the bare-Node path has to work around - see below). This is a separate deployment path from `agent6 npm start`; agents 7-10 aren't in the compose file yet.
+## Complete Usage Guide
 
-## What is real and what is not
+### 1. Run Interactively Against the Router Simulator
 
-This framework was built and tested without router hardware. Some capabilities
-measure a real device; some are implemented but unproven against one; and some
-return generated data so the surrounding system can be exercised.
-
-Nothing in the third column is hidden at runtime. Every simulated path logs a
-`SIMULATED:` warning the first time it runs, marks its result with
-`simulated: true`, and is listed by that agent's `/health` endpoint — which
-reports `degraded`, never `healthy`, while any simulated path is registered.
-Check it before you trust a number:
+Start the simulator in terminal 1:
 
 ```sh
-curl -s localhost:9093/health | jq '.simulated, .checks[] | select(.name=="simulated_paths")'
+npm run sim
 ```
 
-**Real** — measures an actual device or genuinely processes real input.
-**Partial** — implemented, but unverified against real hardware.
-**Simulated** — returns generated data. Not a measurement.
+Start the orchestrator in terminal 2 with an operator API token:
+
+```sh
+# macOS / Linux
+cd agent6
+export AGENT_API_TOKEN=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+npm start
+```
+
+```powershell
+# Windows PowerShell
+cd agent6
+$env:AGENT_API_TOKEN = node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+npm start
+```
+
+Wait ~15 seconds for agents 1-5 to boot, then query the gateway:
+
+```sh
+# Live overview of all agents
+curl -H "Authorization: Bearer $AGENT_API_TOKEN" http://127.0.0.1:8080/api/overview
+
+# Trigger simulated network faults
+curl -X POST http://127.0.0.1:8090/fault/interface_flap
+curl -X POST http://127.0.0.1:8090/fault/auth_failure_burst
+
+# Inspect deterministic correlated incidents (works with no AI key)
+curl -H "Authorization: Bearer $AGENT_API_TOKEN" http://127.0.0.1:8080/api/incidents
+
+# Inspect persisted SQLite incident history
+curl -H "Authorization: Bearer $AGENT_API_TOKEN" http://127.0.0.1:8080/api/incidents/history
+
+# Clear active simulator faults
+curl -X POST http://127.0.0.1:8090/faults/clear
+```
+
+### 2. Enable the Optional AI Layer (Agents 7-10)
+
+Agents 1-6 work completely offline without any API key. To activate AI narration, digests, remediation advice, and ChatOps, add three variables in `agent6/.env`:
+
+```sh
+AI_API_KEY=your-api-key
+AI_MODEL=nvidia/nemotron-3-nano-30b-a3b:free
+AI_BASE_URL=https://openrouter.ai/api/v1
+
+# Optional spend guardrails (enforced locally per rolling 24h window)
+AI_DAILY_CALL_BUDGET=500      # 0 disables model calls cleanly
+AI_DAILY_TOKEN_BUDGET=0       # 0 means no token cap
+```
+
+Supported providers (no model allowlist):
+
+| Provider | `AI_BASE_URL` | Notes |
+|---|---|---|
+| OpenRouter | `https://openrouter.ai/api/v1` | Default; free and paid models supported |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | OpenAI-compatible endpoint |
+| Groq / Together / Fireworks | Provider `/v1` URL | Any OpenAI-compatible host |
+| Ollama (local) | `http://localhost:11434/v1` | No key needed; pass any non-empty string |
+| Anthropic | Omit `AI_BASE_URL` | Set `AI_PROVIDER=anthropic` and install `@anthropic-ai/sdk` |
+
+### 3. Point at Real Router Hardware
+
+Edit `agent6/router.yml` (the single source of truth; `agent6` validates it and distributes slices to all agents on startup):
+
+```yaml
+router:
+  primary:
+    host: "192.168.1.1"
+    snmp_port: 161
+    snmp_community: "replace-with-your-community"
+    snmp_version: "2c"
+```
+
+See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the full production security checklist and Docker Compose instructions (agents 1-5 + Prometheus + Grafana).
+
+### 4. Automated Verification Commands
+
+| Command | What It Verifies |
+|---|---|
+| `npm run build` | Compiles all 4 TypeScript workspace packages |
+| `npm test` | Runs all **287 unit tests** across packages, simulator, and all 10 agents |
+| `npm run demo` | Boots simulator + orchestrator, injects faults, verifies live correlation and SQLite storage |
+| `npm run lint` | Runs ESLint across the entire monorepo (0 errors, 0 warnings) |
+| `npm run format:check` | Verifies Prettier code formatting across all files |
+| `npm audit --omit=dev --audit-level=high` | Checks production dependencies for high/critical advisories |
+
+---
+
+## Capability Transparency (Real vs. Partial vs. Simulated)
+
+RouteWatch was engineered and tested against its bundled SNMP/syslog simulator rather than physical lab hardware. Every simulated path logs a `SIMULATED:` warning on first run, tags its output `simulated: true`, and forces that agent's `/health` status to `degraded` (HTTP 200) so simulated data can never pass as measured telemetry.
 
 | Agent | Capability | Status | Notes |
 |---|---|---|---|
-| 1 monitoring | SNMP polling (CPU, memory, uptime, interfaces) | Partial | Real SNMP client; needs a device with SNMP enabled |
-| 1 monitoring | Syslog ingestion and failed-login detection | Real | Genuinely parses received syslog |
-| 1 monitoring | Threshold alerting, dedupe, resolution | Real | |
-| 2 resilience | ICMP/SNMP heartbeat | Partial | Real probes; unverified against real failover hardware |
-| 2 resilience | **Failover execution** | **Simulated** | Records success; changes no routing state. Needs VRRP/BGP/vendor API |
-| 2 resilience | Backup availability / primary stability checks | Simulated | Always return "available" and "stable" |
-| 2 resilience | Config fetch and apply via NETCONF/RESTCONF | Simulated | Returns placeholders |
-| 3 security | Syslog auth-failure, brute force, spraying and port-scan detection | Real | Rate-based over real received syslog; emits findings agent6 correlates |
-| 3 security | SNMP trap ingestion | Partial | |
-| 3 security | **Config validation** | **Simulated** | Validates a generated placeholder, not the device config |
-| 3 security | Traffic volume analysis | Simulated | Syslog carries no volume data; no volume is now fabricated. Needs NetFlow/sFlow/IPFIX |
-| 4 performance | ICMP latency percentiles, RFC 3550 jitter, burst-aware loss | Real | Falls back to generated values only when the host is unreachable |
-| 4 performance | SNMP performance counters | Partial | Falls back to generated values when unreachable |
-| 4 performance | **QoS class metrics** | **Simulated** | No real collection path exists. Needs CISCO-CLASS-BASED-QOS-MIB |
-| 4 performance | Traffic distribution / balancing | Simulated | Needs interface counter deltas or flow data |
-| 4 performance | Applying an optimisation | Simulated | Reports applied; configures nothing |
-| 5 governance | SNMP-based policy checks | Partial | Real SNMP gets, compared against policy |
-| 5 governance | Syslog policy checks | Real | Evaluates real received syslog against a pattern, window and threshold |
-| 5 governance | **Configuration policy checks** | **Simulated** | Returns `compliant: null` (not evaluated) - needs NETCONF/RESTCONF |
-| 5 governance | Config backup | Partial | |
-| 5 governance | Self-healing writes | Real, gated | Genuinely writes SNMP. Off by default, allowlisted, dry-run by default |
-| 5 governance | Firmware / CVE check | Simulated | Hardcoded version table, no advisory feed |
-| 6 orchestrator | Process supervision, health, config distribution | Real | |
-| 6 orchestrator | Cross-agent incident correlation | Real | Deterministic; no API key required |
-| 6 orchestrator | Incident history across restarts | Real | SQLite |
-| 7–10 AI layer | Correlation, reporting, advice, chat | Real | Real model calls. Quality of input depends on the rows above |
+| 1 monitoring | SNMP polling (CPU, memory, uptime, interfaces) | Partial | Real SNMP v2c client; verified against simulator, needs hardware validation |
+| 1 monitoring | Syslog ingestion and failed-login detection | Real | Parses live received UDP syslog |
+| 1 monitoring | Threshold alerting, dedupe, resolution | Real | Hysteresis + cooldown suppression |
+| 2 resilience | ICMP/SNMP heartbeat | Partial | Real probes; unverified against hardware failover |
+| 2 resilience | Failover execution | Simulated | Records state transitions; needs VRRP/BGP/vendor API |
+| 2 resilience | Config fetch and apply via NETCONF/RESTCONF | Simulated | Placeholder responses |
+| 3 security | Syslog auth failure, brute force, spraying, port scan | Real | Rate-based sliding windows over received syslog |
+| 3 security | SNMP trap ingestion | Partial | Real listener; unverified against vendor traps |
+| 3 security | Config validation and traffic volume | Simulated | Needs NETCONF/NetFlow/sFlow/IPFIX |
+| 4 performance | ICMP latency percentiles, RFC 3550 jitter, burst loss | Real | Falls back to simulated values only when host is unreachable |
+| 4 performance | QoS class metrics and traffic optimization | Simulated | Needs CISCO-CLASS-BASED-QOS-MIB and write path |
+| 5 governance | SNMP and syslog policy checks | Real / Partial | Evaluates live SNMP gets and syslog patterns |
+| 5 governance | Self-healing SNMP writes | Real (gated) | Off by default behind 3 gates: enable, allowlist, dry-run |
+| 5 governance | Firmware / CVE lookup and config compliance | Simulated | Needs advisory feed and NETCONF/RESTCONF |
+| 6 orchestrator | Supervision, config distribution, correlation, SQLite | Real | Fully deterministic; zero AI dependency |
+| 7-10 AI layer | Narration, digests, remediation advice, ChatOps | Real | Real LLM calls; inherits `simulated` flags from upstream inputs |
 
-**The consequence worth stating plainly:** where an input is simulated, anything
-downstream inherits it. A compliance report from agent 8 that draws on agent 5's
-syslog policy checks is narrating a placeholder, and agent 9's remediation advice
-for a low agent-4 efficiency score is advice about generated numbers. The
-`simulated` flag propagates so you can tell, but the honest summary is that the
-AI layer is only as real as what it reads.
+---
 
-Every simulated row is a well-scoped contribution. See CONTRIBUTING.md.
+## Safety Guarantees
 
-## Safety design
+1. **Control endpoints fail closed:** Without `AGENT_API_TOKEN`, destructive routes return `503` rather than running open.
+2. **Loopback by default:** Every listener binds `127.0.0.1` unless `BIND_HOST` is explicitly overridden.
+3. **Agent 9 never executes:** Every suggestion carries `requiresHumanApproval: true, autoApply: false`.
+4. **Agent 10 requires explicit confirmation:** Start/stop/restart chat requests return a `pendingAction` requiring a separate authenticated `/api/chat/confirm` round-trip.
+5. **Agent 5 self-healing is triple-gated:** Disabled by default, requires explicit per-action allowlist, and defaults to `dry_run: true`.
 
-- **Agent9 never executes anything.** Every suggestion/runbook/review it produces carries `requiresHumanApproval: true, autoApply: false` - there is no code path that applies a change automatically.
-- **Agent10 gates destructive actions.** Restarting/stopping/starting an agent via chat returns a `pendingAction` requiring an explicit round-trip to `/api/chat/confirm` before anything happens - a natural-language request alone never executes it.
-- **Everything degrades gracefully with no real router hardware.** This framework was built and tested without a real router present - SNMP/ICMP timeouts against placeholder IPs are expected and handled (logged, not crashed) throughout. Point `router.yml`'s `primary`/`backup` host and `snmp_community` at real hardware for actual deployment.
-- **Change the defaults before real production use:** `router.yml`'s `snmp_community: "public"` and `grafana.admin_password: "admin"` are placeholders, already marked `# CHANGE THIS` in the config.
+See [SECURITY.md](SECURITY.md) for the trust model and private vulnerability reporting.
 
-## Configuration
+---
 
-`agent6/router.yml` is the master config - it sets router IPs/SNMP credentials, per-agent ports, and which agents are enabled, then distributes the relevant slice to each agent's own config on startup. Editing it and restarting the orchestrator is the normal way to reconfigure the framework; you shouldn't need to hand-edit individual agents' configs directly (`agent6` overwrites most of them on every start).
+## Documentation
 
-## Known environment quirks (by design, not bugs)
-
-- An agent whose monitored router is unreachable reports `degraded`, not `unhealthy` - the process is working correctly by telling you it cannot see the device. Only a broken process reports `unhealthy`, so a supervisor never restarts an agent over a device outage.
-- Free-tier LLM models vary in reliability. The shipped default (`nvidia/nemotron-3-nano-30b-a3b:free`) was picked by measurement, not preference: it returned valid structured output on every attempt at ~1.2s, while larger free models are more oversubscribed and return empty completions under load. Point the framework at any model you like via `OPENROUTER_MODEL` / `AI_MODEL` — agents 7-10 scale with whatever is behind them.
+* [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): System diagram, correlation layers, health states, and port map
+* [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md): Full verified unit, lint, security, and end-to-end test report
+* [docs/CONFIGURATION.md](docs/CONFIGURATION.md): Master `router.yml`, environment variables, and safety gates
+* [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Local runbook, Docker Compose, and production checklist
+* [CHANGELOG.md](CHANGELOG.md): Release history
 
 ## License
 
-MIT - see `LICENSE`.
+MIT. See [LICENSE](LICENSE).

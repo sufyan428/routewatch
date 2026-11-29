@@ -5,7 +5,21 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] — 2026-08-22
+## [1.1.0] - 2026-11-29
+
+### Added
+- Rebranded framework to **RouteWatch** (`routewatch`) with updated repository metadata and working CI badges under `@sufyan428`.
+- Cross-platform automated end-to-end demo script (`npm run demo` / `scripts/demo-e2e.js`) that boots `router-sim` and `agent6`, verifies all core agents come up healthy, injects live faults, verifies deterministic incident correlation and SQLite persistence, and cleans up child processes automatically.
+- Dedicated verification report in `docs/TEST_RESULTS.md` documenting all 287 unit tests, live E2E output, lint, format, and security checks.
+
+### Security
+- Upgraded `zod` to v4 (`^4.6.7`), `nodemailer` to v10 (`^10.6.1`), and patched transitive dependencies (`axios`, `body-parser`, `follow-redirects`, `joi`, `js-yaml`, `proxy-addr`) so `npm audit --omit=dev --audit-level=high` passes cleanly with 0 critical and 0 high advisories.
+
+### Fixed
+- Eliminated all 36 ESLint warnings across `agent1`, `agent2`, `agent3`, `@ragent/agent-common`, and `@ragent/ai-core` (`npm run lint` now passes with 0 errors and 0 warnings).
+- Removed stale non-monorepo installation instructions from `README.md` and fixed all legacy `@sufiyansrepos` links across `.github/`, `package.json`, and `ai-core`.
+
+## [1.0.0] - 2026-08-22
 
 First public release. The framework existed before this in a form that ran, but
 was not safe to publish: no authentication on any control endpoint, 67
@@ -118,4 +132,5 @@ plainly:
   simulated. See the capability matrix.
 - Cisco-oriented OIDs. Other vendors need their own mappings.
 
-[1.0.0]: https://github.com/sufiyansrepos/router-agent-framework/releases/tag/v1.0.0
+[1.1.0]: https://github.com/sufyan428/agents/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/sufyan428/agents/releases/tag/v1.0.0

@@ -24,7 +24,12 @@ export class ConfigError extends Error {
 function explain(error: z.ZodError, file: string): string {
   const lines = error.issues.map((issue) => {
     const where = issue.path.length ? issue.path.join('.') : '(root)';
-    if (issue.code === 'invalid_type' && issue.received === 'undefined') {
+    const isMissing =
+      issue.code === 'invalid_type' &&
+      (('received' in issue && (issue as { received?: string }).received === 'undefined') ||
+        ('input' in issue && (issue as { input?: unknown }).input === undefined) ||
+        /received undefined/i.test(issue.message));
+    if (isMissing) {
       return `  ${where}  ->  required, but missing`;
     }
     return `  ${where}  ->  ${issue.message}`;

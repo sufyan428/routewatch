@@ -73,7 +73,7 @@ export const FindingSchema = z.object({
    * Structured supporting data — measured values, thresholds, sample counts.
    * Never prose; this is what a human or a model reasons over.
    */
-  evidence: z.record(z.unknown()).default({}),
+  evidence: z.record(z.string(), z.unknown()).default({}),
 
   firstSeen: z.string().datetime(),
   lastSeen: z.string().datetime(),

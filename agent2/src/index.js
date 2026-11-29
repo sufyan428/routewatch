@@ -34,10 +34,10 @@ class ResilienceFailoverAgent {
     try {
       // Load configuration
       this.config = this.configLoader.load();
-      console.log('Configuration loaded successfully');
 
       // Initialize logger
       this.logger = new Logger(this.config);
+      this.logger.info('Configuration loaded successfully');
       this.logger.info('========================================');
       this.logger.info('Resilience & Failover Agent Starting');
       this.logger.info('========================================');
@@ -95,12 +95,13 @@ class ResilienceFailoverAgent {
       this.logger.info('All components initialized successfully');
       return true;
     } catch (error) {
-      console.error('Failed to initialize agent:', error.message);
       if (this.logger) {
         this.logger.error('Agent initialization failed', {
           error: error.message,
           stack: error.stack,
         });
+      } else {
+        process.stderr.write(`Failed to initialize agent: ${error.message}\n`);
       }
       return false;
     }
@@ -317,11 +318,11 @@ async function main() {
       // Keep the process running
       agent.logger.info('Agent is running. Press Ctrl+C to stop.');
     } else {
-      console.error('Failed to initialize agent');
+      process.stderr.write('Failed to initialize agent\n');
       process.exit(1);
     }
   } catch (error) {
-    console.error('Fatal error:', error.message);
+    process.stderr.write(`Fatal error: ${error.message}\n`);
     process.exit(1);
   }
 }

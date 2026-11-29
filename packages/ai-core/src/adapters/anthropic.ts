@@ -13,17 +13,38 @@ import { AiError, type Adapter, type AiConfig, type CompletionResult } from '../
  * this adapter does not forward `temperature` even though the shared config
  * accepts it for the OpenAI-compatible path.
  */
+interface AnthropicResponseLike {
+  stop_reason?: string;
+  content?: Array<{ type: string; text?: string }>;
+  usage?: { input_tokens?: number; output_tokens?: number };
+  model?: string;
+}
+
+interface AnthropicClientLike {
+  messages: {
+    create(
+      params: Record<string, unknown>,
+      opts: { timeout: number; signal: AbortSignal },
+    ): Promise<AnthropicResponseLike>;
+  };
+}
+
+interface AnthropicModuleLike {
+  default?: new (opts: { apiKey: string }) => AnthropicClientLike;
+  new?: (opts: { apiKey: string }) => AnthropicClientLike;
+}
+
 export class AnthropicAdapter implements Adapter {
   readonly name = 'anthropic' as const;
-  private client: unknown;
+  private client: AnthropicClientLike | undefined;
 
   constructor(private readonly cfg: AiConfig) {}
 
-  private async getClient(): Promise<any> {
+  private async getClient(): Promise<AnthropicClientLike> {
     if (this.client) return this.client;
-    let Anthropic: any;
+    let mod: AnthropicModuleLike & (new (opts: { apiKey: string }) => AnthropicClientLike);
     try {
-      Anthropic = require('@anthropic-ai/sdk');
+      mod = require('@anthropic-ai/sdk');
     } catch {
       throw new AiError(
         'transport',
@@ -31,7 +52,7 @@ export class AnthropicAdapter implements Adapter {
           'Run `npm install @anthropic-ai/sdk`, or set provider to "openai-compatible".',
       );
     }
-    const Ctor = Anthropic.default ?? Anthropic;
+    const Ctor = mod.default ?? mod;
     this.client = new Ctor({ apiKey: this.cfg.apiKey });
     return this.client;
   }
@@ -39,7 +60,7 @@ export class AnthropicAdapter implements Adapter {
   async complete(system: string, user: string, signal: AbortSignal): Promise<CompletionResult> {
     const client = await this.getClient();
 
-    let response: any;
+    let response: AnthropicResponseLike;
     try {
       response = await client.messages.create(
         {
