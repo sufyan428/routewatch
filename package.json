@@ -31,7 +31,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "demo": "node scripts/demo-e2e.js",
-    "e2e": "node scripts/demo-e2e.js"
+    "e2e": "node scripts/demo-e2e.js",
+    "verify": "node scripts/verify-behaviors.js"
   },
   "engines": {
     "node": ">=20.0.0"

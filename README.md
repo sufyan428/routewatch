@@ -3,7 +3,7 @@
 [![CI](https://github.com/sufyan428/agents/actions/workflows/ci.yml/badge.svg)](https://github.com/sufyan428/agents/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
-[![Tests](https://img.shields.io/badge/tests-287%20unit%20%2B%208%20e2e%20passing-brightgreen.svg)](docs/TEST_RESULTS.md)
+[![Tests](https://img.shields.io/badge/tests-287%20unit%20%2B%2021%20behavioral%20passing-brightgreen.svg)](docs/TEST_RESULTS.md)
 
 **RouteWatch** is a deterministic, 10-agent framework for monitoring, securing, and optimizing router infrastructure, paired with an optional bring-your-own-key (BYOK) AI layer.
 
@@ -224,7 +224,8 @@ See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) and [docs/DEPLOYMENT.md](docs
 |---|---|
 | `npm run build` | Compiles all 4 TypeScript workspace packages |
 | `npm test` | Runs all **287 unit tests** across packages, simulator, and all 10 agents |
-| `npm run demo` | Boots simulator + orchestrator, injects faults, verifies live correlation and SQLite storage |
+| `npm run demo` | Boots simulator + orchestrator, injects faults, verifies live correlation and SQLite storage (8/8 checks) |
+| `npm run verify` | Full live behavioral suite across all 10 agents, auth gates, SNMP/syslog, and restart persistence (21/21 checks) |
 | `npm run lint` | Runs ESLint across the entire monorepo (0 errors, 0 warnings) |
 | `npm run format:check` | Verifies Prettier code formatting across all files |
 | `npm audit --omit=dev --audit-level=high` | Checks production dependencies for high/critical advisories |

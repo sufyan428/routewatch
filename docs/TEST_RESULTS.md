@@ -10,7 +10,8 @@ This report documents the automated verification suite for **RouteWatch v1.1.0**
 |---|---|---|---|
 | TypeScript Build | `npm run build` | **PASS** | 4/4 shared workspace packages compiled cleanly |
 | Unit & Package Tests | `npm test` | **PASS** | **287 passed, 0 failed** across 15 test suites |
-| End-to-End Live Demo | `npm run demo` | **PASS** | **8/8 checks passed** (boot, health, fault injection, correlation, SQLite) |
+| Quick End-to-End Demo | `npm run demo` | **PASS** | **8/8 checks passed** (boot, health, fault injection, correlation, SQLite) |
+| Full Behavioral Verification | `npm run verify` | **PASS** | **21/21 checks passed** across all 10 agents, auth gates, SNMP/syslog, and restart persistence |
 | Static Analysis (ESLint) | `npm run lint` | **PASS** | **0 errors, 0 warnings** |
 | Code Formatting (Prettier) | `npm run format:check` | **PASS** | 100% formatted across workspace |
 | Production Dependency Audit | `npm audit --omit=dev --audit-level=high` | **PASS** | **0 critical, 0 high** vulnerabilities |
@@ -85,7 +86,55 @@ Executed via `scripts/demo-e2e.js` with no external router and no `AI_API_KEY` c
 
 ---
 
-## 3. Continuous Integration (`.github/workflows/ci.yml`)
+## 3. Full Live Behavioral Verification (`npm run verify`)
+
+Executed via `scripts/verify-behaviors.js`, testing all 10 live agent processes, fail-closed control-plane auth, real SNMP and UDP syslog telemetry, deterministic correlation, and a full orchestrator kill-and-restart SQLite persistence check:
+
+```text
+> routewatch@1.1.0 verify
+> node scripts/verify-behaviors.js
+
+=== RouteWatch Full Behavioral Verification Suite ===
+
+1. Boot & Multi-Process Supervision
+  [PASS] router-sim boots and answers /health                   healthy
+  [PASS] agent6 orchestrator boots and answers /health          degraded
+  [PASS] All 9 supervised agents running and healthy            9/9 ready
+
+2. Control-Plane Auth & Agent Lifecycle
+  [PASS] Unauthenticated POST /stop is rejected (401)           HTTP 401
+  [PASS] Authenticated POST /stop shuts down agent10            stop=HTTP 200, probe=0
+  [PASS] Authenticated POST /start brings agent10 back          start=HTTP 200, health=healthy
+
+3. Live Fault Injection & Deterministic Core (Agents 1-5)
+  [PASS] agent1 exports live SNMP Prometheus router metrics     SNMP metrics present
+  [PASS] agent1 exposes /api/findings cleanly                   0 active finding(s)
+  [PASS] agent2 heartbeat monitor & failover metrics live       hb=200, metrics=200
+  [PASS] agent2 /health reports simulated paths honestly        status=degraded, simulated=true
+  [PASS] agent3 detects live UDP syslog auth_failure_burst      1 finding(s): auth_failure_burst
+  [PASS] agent3 exports Prometheus security metrics             HTTP 200, 16964 bytes
+  [PASS] agent4 exports live performance metrics & findings     metrics=9251B, findings=0
+  [PASS] agent4 /health exposes honest status                   status=degraded
+  [PASS] agent5 governance API, policies & metrics live         status=200, policies=200, metrics=11194B, findings=0
+
+4. Deterministic Cross-Agent Correlation (Agent 6)
+  [PASS] agent6 correlates live findings with zero AI key       1 incident(s), rootCause=auth_failure_burst
+
+5. True SQLite Persistence Across Orchestrator Restart
+  [PASS] SQLite incidents survive full orchestrator restart     before=4, after=4
+
+6. AI Layer Graceful Degradation & Safety (Agents 7-10)
+  [PASS] agent7-correlation degrades gracefully without API key health=degraded, /api/incidents=HTTP 200
+  [PASS] agent8-reporting degrades gracefully without API key   health=degraded, /api/reports=HTTP 200
+  [PASS] agent9-remediation degrades gracefully without API key health=degraded, /api/suggestions=HTTP 200
+  [PASS] agent10-chatops degrades gracefully without API key    health=degraded, /api/notifications=HTTP 200
+
+=== Behavioral Verification Complete: 21/21 passed ===
+```
+
+---
+
+## 4. Continuous Integration (`.github/workflows/ci.yml`)
 
 Every push and pull request to `main` automatically runs 4 CI jobs on GitHub Actions:
 
